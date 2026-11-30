@@ -28,6 +28,30 @@
   ];
   let isCoord=sessionStorage.getItem('coord_auth')==='1';
 
+  const FUNCOES_LITURGICAS = [
+    '📖 Missal / Livrário',
+    '✝️ Cruz (Cruciferário)',
+    '🕯️ Ceroferário 1 (Vela)',
+    '🕯️ Ceroferário 2 (Vela)',
+    '🪔 Turíbulo / Naveta',
+    '🥣 Credência / Lavabo',
+    '🔔 Sineta',
+    '🪑 Auxiliar Geral'
+  ];
+
+  function getFuncoesSlot(slotKey){
+    try{
+      const d=localStorage.getItem('funcoes_slot_'+slotKey);
+      return d?JSON.parse(d):{};
+    }catch(e){return {};}
+  }
+
+  function setFuncoesSlot(slotKey,obj){
+    try{
+      localStorage.setItem('funcoes_slot_'+slotKey,JSON.stringify(obj));
+    }catch(e){}
+  }
+
   async function hashTexto(txt){
     const d=new TextEncoder().encode(txt);
     const b=await crypto.subtle.digest('SHA-256',d);
@@ -51,11 +75,13 @@
     alert('❌ Senha incorreta! Somente a coordenação tem permissão para esta ação.');
     return false;
   }
+
   function say(msg,toast=false,error=false) {
     $('status').textContent=msg;
     clearTimeout(toastTimer);$('feedback').hidden=!toast;
     if(toast){$('feedback').className=error?'error':'';$('feedback').textContent=msg;toastTimer=setTimeout(()=>{$('feedback').hidden=true;},6500);}
   }
+
   async function call(fn,args=[]) {
     const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),45000);
     try {
@@ -66,6 +92,7 @@
       return d.r;
     } finally {clearTimeout(timer);}
   }
+
   function readRows(rows){
     if(!Array.isArray(rows))throw Error('Resposta de escala inválida.');
     const next=new Map();
@@ -76,6 +103,7 @@
     }
     records=next;
   }
+
   function daysOfMonth(){
     const now=localNow(),out=[];
     for(let n=1;n<=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();n++){
@@ -87,7 +115,9 @@
       if(slots.length)out.push(slots);
     }return out;
   }
+
   function node(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;}
+
   function formatName(n){
     if(!n)return '';
     return n.trim().split(/\s+/).map(w=>{
@@ -96,7 +126,9 @@
       return l.charAt(0).toUpperCase()+l.slice(1);
     }).join(' ');
   }
+
   const selected=s=>!!user&&(records.get(s.key)?.names||[]).includes(user);
+
   function render(){
     const groups=ready?daysOfMonth():[];slots=groups.flat();
     $('monthLabel').textContent=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(month);
@@ -125,6 +157,17 @@
         leftHead.append(node('span','roster-time-badge','🕒 '+s.time));
         if(s.label)leftHead.append(node('span','roster-label-tag',s.label));
         leftHead.append(node('span','roster-count-badge',rawNames.length?(rawNames.length===1?'1 escalado':rawNames.length+' escalados'):'Vagas abertas'));
+
+        if(rawNames.length>0){
+          const funcoesSalvas=getFuncoesSlot(s.key);
+          const hasRoles=Object.keys(funcoesSalvas).length>0;
+          const btnFuncoes=node('button','roster-btn-funcoes'+(hasRoles?' has-roles':''),hasRoles?'📋 Funções (definidas)':'📋 Distribuir Funções');
+          btnFuncoes.type='button';
+          btnFuncoes.title='Distribuir funções litúrgicas antes da missa';
+          btnFuncoes.onclick=(e)=>{e.stopPropagation();abrirModalFuncoes(s,rawNames);};
+          leftHead.append(btnFuncoes);
+        }
+
         rHead.append(leftHead);
         if(swaps&&rawNames.length>0){
           const actionsWrap=node('div','roster-actions-wrap');
@@ -140,10 +183,14 @@
         row.append(rHead);
         const namesWrap=node('div','roster-names-wrap');
         if(rawNames.length){
+          const funcoesSalvas=getFuncoesSlot(s.key);
           for(const n of rawNames){
             const isMe=!!user&&(n.toLowerCase().trim()===user.toLowerCase().trim());
             const tag=node('span','roster-name-tag'+(isMe?' is-me':''));
             tag.append(node('span','',(isMe?'⭐ ':'👤 ')+formatName(n)));
+            if(funcoesSalvas[n]){
+              tag.append(node('span','roster-role-badge',funcoesSalvas[n]));
+            }
             if(swaps){
               const btnRemove=node('button','roster-btn-remove','×');
               btnRemove.type='button';btnRemove.title='Tirar '+formatName(n)+' deste horário';
@@ -189,37 +236,94 @@
     }
     $('clearAll').hidden=!swaps;$('clearAll').disabled=locked||!mine.length;
   }
+
+  function preencherSelectsNomes(){
+    if($('userSelect')){
+      $('userSelect').replaceChildren(new Option('Escolha seu nome…',''),...names.map(n=>new Option(formatName(n),n)));
+      $('userSelect').value=user;
+    }
+
+    if($('welcomeUserSelect')){
+      $('welcomeUserSelect').replaceChildren(new Option('-- Selecione seu nome na lista --',''),...names.map(n=>new Option(formatName(n),n)));
+      $('welcomeUserSelect').value=user;
+      if($('btnWelcomeEntrar'))$('btnWelcomeEntrar').disabled=!user;
+    }
+    if($('welcomeModal')){
+      if(sessionStorage.getItem('modal_fechado')==='1'&&user){
+        $('welcomeModal').hidden=true;
+      }else{
+        $('welcomeModal').hidden=false;
+      }
+    }
+  }
+
+  function carregarDoCache(){
+    try{
+      const cNomes=localStorage.getItem('cache_acolitos_nomes');
+      const cGrade=localStorage.getItem('cache_acolitos_grade');
+      const cRows=localStorage.getItem('cache_acolitos_rows');
+      const cConfig=localStorage.getItem('cache_acolitos_config');
+      if(cNomes&&cGrade){
+        names=JSON.parse(cNomes).filter(x=>typeof x==='string'&&x).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+        grade=JSON.parse(cGrade);
+        if(cConfig) swaps=JSON.parse(cConfig).trocas===true;
+        if(cRows) readRows(JSON.parse(cRows));
+
+        const salvo=localStorage.getItem('acolito_nome')||'';
+        if(salvo&&names.includes(salvo))user=salvo;
+        if(!names.includes(user))user='';
+
+        ready=true;
+        preencherSelectsNomes();
+        say(user?'Olá, '+formatName(user)+'! (Sincronizando com a planilha…)':'Escolha seu nome na lista.');
+        render();
+      }
+    }catch(e){
+      console.warn('Cache local indisponível:',e);
+    }
+  }
+
   async function refresh(){
-    if(busy)return;busy=true;say('Buscando a escala na planilha…');render();
+    if(busy)return;
+    const jaTinhaCache = ready && names.length > 0;
+    if(!jaTinhaCache){
+      busy=true;say('Buscando a escala na planilha…');render();
+    }else{
+      say('⚡ Atualizando dados com a planilha…');
+    }
     try{
       const [rows,n,g,c]=await Promise.all(['obterEscalaParaWeb','obterNomesAcolitos','obterGradeMissas','obterConfigSite'].map(fn=>call(fn)));
       if(!Array.isArray(n)||!g||typeof g!=='object'||!c)throw Error();
       readRows(rows);names=n.filter(x=>typeof x==='string'&&x).sort((a,b)=>a.localeCompare(b,'pt-BR'));grade=g;swaps=c.trocas===true;
+
+      try{
+        localStorage.setItem('cache_acolitos_nomes',JSON.stringify(names));
+        localStorage.setItem('cache_acolitos_rows',JSON.stringify(rows));
+        localStorage.setItem('cache_acolitos_grade',JSON.stringify(grade));
+        localStorage.setItem('cache_acolitos_config',JSON.stringify(c));
+      }catch(e){}
+
       const salvo=localStorage.getItem('acolito_nome')||'';
       if(salvo&&names.includes(salvo))user=salvo;
       if(!names.includes(user))user='';
-      $('userSelect').replaceChildren(new Option('Escolha seu nome…',''),...names.map(n=>new Option(formatName(n),n)));
-      $('userSelect').value=user;
 
-      if($('welcomeUserSelect')){
-        $('welcomeUserSelect').replaceChildren(new Option('-- Selecione seu nome na lista --',''),...names.map(n=>new Option(formatName(n),n)));
-        $('welcomeUserSelect').value=user;
-        if($('btnWelcomeEntrar'))$('btnWelcomeEntrar').disabled=!user;
-      }
-      if($('welcomeModal')){
-        if(sessionStorage.getItem('modal_fechado')==='1'&&user){
-          $('welcomeModal').hidden=true;
-        }else{
-          $('welcomeModal').hidden=false;
-        }
-      }
+      preencherSelectsNomes();
 
       ready=true;say(names.length?(user?'Olá, '+formatName(user)+'! Escala atualizada.':'Escolha seu nome na lista.'):'Nenhum nome disponível na planilha. Fale com a coordenação.');
       autoLimparAntigas();
-    }catch{ready=false;say('Não foi possível carregar a planilha. Toque em Atualizar escala.',true,true);}
-    finally{busy=false;render();}
+    }catch(err){
+      if(!jaTinhaCache){
+        ready=false;say('Não foi possível carregar a planilha. Toque em Atualizar escala.',true,true);
+      }else{
+        say('Visualizando em modo offline (não foi possível sincronizar agora).',true);
+      }
+    }finally{
+      busy=false;render();
+    }
   }
+
   function matches(s,time){return s.time===time&&s.day===(time==='18:00'?'Sábado':'Domingo');}
+
   async function change(items,adding){
     if(busy||!ready||!names.includes(user)||(!adding&&!swaps))return;
     const todo=items.filter(s=>s.key>=localNow()&&selected(s)!==adding);
@@ -232,6 +336,7 @@
         const r=records.get(s.key);
         const rows=await call(adding?'salvarRegistroRapido':'desistir',[r?.date||s.date,r?.time||s.time,user]);
         readRows(rows);
+        try{ localStorage.setItem('cache_acolitos_rows',JSON.stringify(rows)); }catch(e){}
         if(selected(s)!==adding)throw Error();
         count++;render();
       }
@@ -241,6 +346,7 @@
       say((count?count+' alteração(ões) já confirmada(s). ':'')+(e.server?e.message:'Não foi possível confirmar a última alteração.')+' Atualize a escala antes de tentar novamente.',true,true);
     }finally{busy=false;render();}
   }
+
   async function removerNome(s,name){
     if(busy)return;
     const isMe=!!user&&(name.toLowerCase().trim()===user.toLowerCase().trim());
@@ -254,11 +360,13 @@
       const r=records.get(s.key);
       const rows=await call('desistir',[r?.date||s.date,r?.time||s.time,name]);
       readRows(rows);
+      try{ localStorage.setItem('cache_acolitos_rows',JSON.stringify(rows)); }catch(e){}
       say(formatName(name)+' foi retirado(a) da missa.',true);
     }catch(e){
       say('Não foi possível retirar da planilha. Atualize a escala.',true,true);
     }finally{busy=false;render();}
   }
+
   async function tirarTodosDoHorario(s,namesList){
     if(busy||!namesList.length)return;
     if(!await verificarOuPedirSenhaCoord('⚠️ ATENÇÃO: Você solicitou TIRAR TODO MUNDO ('+namesList.length+' acólitos) da missa de '+s.day+', '+s.date+' às '+s.time+'.'))return;
@@ -270,12 +378,14 @@
       for(const n of namesList){
         const rows=await call('desistir',[r?.date||s.date,r?.time||s.time,n]);
         readRows(rows);
+        try{ localStorage.setItem('cache_acolitos_rows',JSON.stringify(rows)); }catch(e){}
       }
       say('Todos foram retirados da missa de '+s.time+'.',true);
     }catch(e){
       say('Erro ao tirar da planilha. Atualize a escala.',true,true);
     }finally{busy=false;render();}
   }
+
   async function abrirModalSubstituir(s,namesList){
     if(busy||!namesList.length)return;
     let saindo=namesList[0];
@@ -300,6 +410,7 @@
       await call('desistir',[r?.date||s.date,r?.time||s.time,saindo]);
       const rows=await call('salvarRegistroRapido',[r?.date||s.date,r?.time||s.time,entrando]);
       readRows(rows);
+      try{ localStorage.setItem('cache_acolitos_rows',JSON.stringify(rows)); }catch(e){}
       say('Substituição realizada com sucesso na planilha!',true);
     }catch(e){
       say('Erro ao realizar substituição. Atualize a escala.',true,true);
@@ -348,6 +459,7 @@
     const idx=parseInt(resp,10)-1;
     if(isNaN(idx)||idx<0||idx>=futuros.length){alert('Opção inválida.');return;}
     const sNovo=futuros[idx];
+
     if(!confirm(`Confirmar troca de horário?\n\n❌ SAIR DE: ${sAntigo.day}, ${sAntigo.date} às ${sAntigo.time}\n✅ IR PARA: ${sNovo.day}, ${sNovo.date} às ${sNovo.time}`))return;
 
     busy=true;render();
@@ -357,6 +469,7 @@
       await call('desistir',[rAntigo?.date||sAntigo.date,rAntigo?.time||sAntigo.time,user]);
       const rows=await call('salvarRegistroRapido',[sNovo.date,sNovo.time,user]);
       readRows(rows);
+      try{ localStorage.setItem('cache_acolitos_rows',JSON.stringify(rows)); }catch(e){}
       say(`Troca confirmada na planilha para ${sNovo.day} às ${sNovo.time}!`,true);
     }catch(e){
       say('Erro ao trocar horário. Atualize a escala.',true,true);
@@ -383,6 +496,7 @@
         const rows=await call('desistir',[item.date,item.time,item.name]);
         readRows(rows);
       }
+      try{ localStorage.setItem('cache_acolitos_rows',JSON.stringify(Array.from(records.values()))); }catch(e){}
       say(`Limpeza concluída! ${antigas.length} presenças antigas foram apagadas da planilha.`,true);
     }catch(e){
       say('Erro ao apagar escalas antigas. Atualize a página.',true,true);
@@ -413,10 +527,178 @@
         const rows=await call('desistir',[item.date,item.time,item.name]);
         readRows(rows);
       }
+      try{ localStorage.setItem('cache_acolitos_rows',JSON.stringify(Array.from(records.values()))); }catch(e){}
       say('Escala do mês zerada com sucesso na planilha!',true);
     }catch(e){
       say('Erro ao zerar mês. Atualize a escala.',true,true);
     }finally{busy=false;render();}
+  }
+
+  let slotModalFuncoes=null, namesModalFuncoes=[];
+  function abrirModalFuncoes(s,rawNames){
+    slotModalFuncoes=s;
+    namesModalFuncoes=rawNames;
+    const modal=$('rolesModal'), list=$('rolesList'), sub=$('rolesSubtitle');
+    if(!modal||!list)return;
+    if(sub)sub.textContent=`${s.day}, ${s.date} às ${s.time}${s.label?' ('+s.label+')':''} · ${rawNames.length} acólito(s) escalado(s)`;
+    list.replaceChildren();
+    const salvas=getFuncoesSlot(s.key);
+    for(const n of rawNames){
+      const row=node('div','role-assignment-row');
+      const nameEl=node('span','role-server-name','👤 '+formatName(n));
+      const sel=document.createElement('select');
+      sel.className='role-select';
+      sel.dataset.name=n;
+      sel.append(new Option('-- Selecionar Função --',''));
+      for(const f of FUNCOES_LITURGICAS){
+        const opt=new Option(f,f);
+        if(salvas[n]===f)opt.selected=true;
+        sel.append(opt);
+      }
+      row.append(nameEl,sel);
+      list.append(row);
+    }
+    modal.hidden=false;
+  }
+
+  function setupRolesModal(){
+    const modal=$('rolesModal'), btnClose=$('btnCloseRolesModal');
+    const btnAuto=$('btnAutoAssignRoles'), btnSave=$('btnSaveRoles'), btnWpp=$('btnShareRolesWhatsApp');
+    if(!modal)return;
+    if(btnClose)btnClose.onclick=()=>modal.hidden=true;
+    if(btnAuto)btnAuto.onclick=()=>{
+      if(!slotModalFuncoes||!namesModalFuncoes.length)return;
+      const selects=modal.querySelectorAll('.role-select');
+      selects.forEach((sel,idx)=>{
+        if(idx<FUNCOES_LITURGICAS.length){
+          sel.value=FUNCOES_LITURGICAS[idx];
+        }else{
+          sel.value=FUNCOES_LITURGICAS[FUNCOES_LITURGICAS.length-1];
+        }
+      });
+      say('Funções sugeridas automaticamente! Clique em Salvar.',true);
+    };
+    if(btnSave)btnSave.onclick=()=>{
+      if(!slotModalFuncoes)return;
+      const selects=modal.querySelectorAll('.role-select');
+      const obj={};
+      selects.forEach(sel=>{
+        const n=sel.dataset.name, v=sel.value;
+        if(n&&v)obj[n]=v;
+      });
+      setFuncoesSlot(slotModalFuncoes.key,obj);
+      modal.hidden=true;
+      render();
+      say('Funções litúrgicas salvas para a missa das '+slotModalFuncoes.time+'!',true);
+    };
+    if(btnWpp)btnWpp.onclick=()=>{
+      if(!slotModalFuncoes||!namesModalFuncoes.length)return;
+      const selects=modal.querySelectorAll('.role-select');
+      const linhas=[];
+      selects.forEach(sel=>{
+        const n=sel.dataset.name, v=sel.value;
+        if(n){
+          linhas.push(`• *${formatName(n)}:* ${v || 'Auxiliar Geral'}`);
+        }
+      });
+      const txt=`⛪ *PARÓQUIA N. SRA. DO PERPÉTUO SOCORRO*\n📅 *Funções da Missa*\n🗓️ ${slotModalFuncoes.day}, ${slotModalFuncoes.date} às ${slotModalFuncoes.time}${slotModalFuncoes.label?' ('+slotModalFuncoes.label+')':''}\n\n📋 *DISTRIBUIÇÃO LITÚRGICA:*\n${linhas.join('\n')}\n\n🙏 _Bom serviço ao altar a todos!_`;
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(()=>{
+          say('Mensagem copiada! Cole direto no WhatsApp.',true);
+        }).catch(()=>{
+          prompt('Copie o texto abaixo para o WhatsApp:',txt);
+        });
+      }else{
+        prompt('Copie o texto abaixo para o WhatsApp:',txt);
+      }
+    };
+  }
+
+  function abrirModalRelatorio(){
+    const modal=$('reportModal');
+    if(!modal)return;
+    const mesFormatado=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(month);
+    $('reportSubtitle').textContent='Mês de '+mesFormatado+' · Perpétuo Socorro';
+
+    const mesNum=pad(month.getMonth()+1);
+    const anoNum=String(month.getFullYear());
+    const contagem={};
+    for(const n of names)contagem[n]=0;
+
+    const missasSet=new Set();
+    let totalPresencas=0;
+    for(const [k,r] of records){
+      const parts=(r.date||'').split('/');
+      if(parts.length===3&&parts[1]===mesNum&&parts[2]===anoNum){
+        if(r.names&&r.names.length>0){
+          missasSet.add(k);
+          for(const n of r.names){
+            totalPresencas++;
+            contagem[n]=(contagem[n]||0)+1;
+          }
+        }
+      }
+    }
+
+    const ranking=Object.entries(contagem).filter(([n,c])=>c>0).sort((a,b)=>b[1]-a[1]);
+    const semPresenca=names.filter(n=>!contagem[n]);
+
+    $('repTotalMissas').textContent=missasSet.size;
+    $('repTotalPresencas').textContent=totalPresencas;
+    $('repTotalAtivos').textContent=ranking.length+' / '+names.length;
+
+    const rankEl=$('rankingList');
+    rankEl.replaceChildren();
+    if(!ranking.length){
+      rankEl.append(node('p','muted','Nenhuma presença marcada neste mês ainda.'));
+    }else{
+      ranking.forEach(([n,c],idx)=>{
+        const item=node('div','ranking-item'+(idx===0?' top-1':idx===1?' top-2':idx===2?' top-3':''));
+        const medal=idx===0?'🥇 1º':idx===1?'🥈 2º':idx===2?'🥉 3º':(idx+1)+'º';
+        item.append(node('span','',medal+' '+formatName(n)),node('strong','',c+(c===1?' missa':' missas')));
+        rankEl.append(item);
+      });
+    }
+
+    const zeroEl=$('zeroList');
+    zeroEl.replaceChildren();
+    if(!semPresenca.length){
+      zeroEl.append(node('span','muted','🎉 Todos os acólitos cadastrados marcaram ao menos 1 missa neste mês!'));
+    }else{
+      semPresenca.forEach(n=>{
+        zeroEl.append(node('span','zero-tag',formatName(n)));
+      });
+    }
+
+    modal.hidden=false;
+  }
+
+  function setupReportModal(){
+    const modal=$('reportModal'), btnClose=$('btnCloseReportModal'), btnClose2=$('btnCloseReportModalBtn'), btnWpp=$('btnShareReportWhatsApp');
+    if(!modal)return;
+    if(btnClose)btnClose.onclick=()=>modal.hidden=true;
+    if(btnClose2)btnClose2.onclick=()=>modal.hidden=true;
+    if(btnWpp)btnWpp.onclick=()=>{
+      const mesFormatado=$('monthLabel').textContent;
+      const totalMissas=$('repTotalMissas').textContent;
+      const totalPres=$('repTotalPresencas').textContent;
+      const ativos=$('repTotalAtivos').textContent;
+
+      const rankItems=Array.from(document.querySelectorAll('#rankingList .ranking-item')).slice(0,10).map(el=>el.textContent.trim());
+      const zeroItems=Array.from(document.querySelectorAll('#zeroList .zero-tag')).map(el=>'• '+el.textContent.trim());
+
+      const txt=`📊 *RELATÓRIO DE PARTICIPAÇÃO - ${mesFormatado.toUpperCase()}*\n⛪ *Paróquia N. Sra. do Perpétuo Socorro*\n\n📈 *Resumo Geral:*\n• Missas com acólitos: ${totalMissas}\n• Total de presenças marcadas: ${totalPres}\n• Acólitos ativos: ${ativos}\n\n🏆 *Destaques do Mês:*\n${rankItems.length?rankItems.join('\n'):'Nenhum registro.'}\n\n${zeroItems.length?'⚠️ *Ainda não marcaram presença neste mês:*\n'+zeroItems.join('\n'):'🎉 Todos os acólitos marcaram presença!'}\n\n_Coordenação: Luiggi Barudi / Bruno Serra_`;
+
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(()=>{
+          say('Relatório copiado! Cole no WhatsApp da coordenação.',true);
+        }).catch(()=>{
+          prompt('Copie o relatório abaixo para o WhatsApp:',txt);
+        });
+      }else{
+        prompt('Copie o relatório abaixo para o WhatsApp:',txt);
+      }
+    };
   }
 
   function setupCoord(){
@@ -429,6 +711,7 @@
         p.hidden=false;
       }
     };
+    if($('btnRelatorio'))$('btnRelatorio').onclick=abrirModalRelatorio;
     if($('btnLimparAntigas'))$('btnLimparAntigas').onclick=apagarEscalasAntigas;
     if($('btnZerarMes'))$('btnZerarMes').onclick=zerarMesAtual;
     if($('btnSairCoord'))$('btnSairCoord').onclick=()=>{
@@ -489,7 +772,11 @@
   for(const b of document.querySelectorAll('[data-bulk]'))b.onclick=()=>change(slots.filter(s=>matches(s,b.dataset.bulk)),true);
   $('clearAll').onclick=()=>{const mine=slots.filter(selected);if(mine.length!==1||confirm('Desmarcar sua missa deste mês?'))change(mine,false);};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)refresh();});
+  
   setupCoord();
   setupWelcomeModal();
+  setupRolesModal();
+  setupReportModal();
+  carregarDoCache();
   refresh();
 })();

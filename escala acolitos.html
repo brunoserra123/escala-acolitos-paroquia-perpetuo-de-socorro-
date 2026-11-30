@@ -1056,6 +1056,341 @@
             background: var(--light);
         }
 
+        .coord-act-btn.highlight {
+            background: var(--green);
+            color: white;
+            border-color: var(--green);
+        }
+
+        .coord-act-btn.highlight:hover {
+            background: #17382e;
+        }
+
+        .roster-role-badge {
+            display: inline-flex;
+            align-items: center;
+            background: #e3efe7;
+            color: #174b34;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            margin-left: 6px;
+            border: 1px solid #b8dcc6;
+        }
+
+        .roster-btn-funcoes {
+            background: #f4faf6;
+            color: var(--green);
+            border: 1px solid #b8dcc6;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s ease;
+        }
+
+        .roster-btn-funcoes:hover {
+            background: var(--light);
+            border-color: var(--green);
+        }
+
+        .roster-btn-funcoes.has-roles {
+            background: #e8f4ed;
+            border-color: var(--green);
+            color: #133f2c;
+            font-weight: 700;
+        }
+
+        .custom-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(10, 25, 20, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 1100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            box-sizing: border-box;
+            animation: fadeInWelcome 0.25s ease-out;
+        }
+
+        .custom-modal-overlay[hidden] {
+            display: none !important;
+        }
+
+        .custom-modal-card {
+            background: #ffffff;
+            color: var(--ink);
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--line);
+            animation: slideUpWelcome 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .custom-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 12px;
+        }
+
+        .custom-modal-title {
+            margin: 0;
+            font-size: 20px;
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .custom-modal-subtitle {
+            margin: 4px 0 0 0;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .custom-modal-close {
+            background: none;
+            border: none;
+            font-size: 26px;
+            line-height: 1;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 0 4px;
+            min-height: auto;
+        }
+
+        .custom-modal-close:hover {
+            color: var(--ink);
+            background: none;
+        }
+
+        .roles-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 6px 0;
+        }
+
+        .role-assignment-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: #f8faf8;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+        }
+
+        @media (min-width: 480px) {
+            .role-assignment-row {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+        }
+
+        .role-server-name {
+            font-weight: 700;
+            color: var(--ink);
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .role-select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1.5px solid #cbd5cb;
+            background: white;
+            font-size: 14px;
+            color: var(--ink);
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .role-select:focus {
+            border-color: var(--green);
+        }
+
+        .modal-actions-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-top: 1px solid var(--line);
+            padding-top: 14px;
+        }
+
+        @media (min-width: 440px) {
+            .modal-actions-bar {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+        }
+
+        .btn-modal-action {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .btn-modal-action.primary {
+            background: var(--green);
+            color: white;
+            border: none;
+        }
+
+        .btn-modal-action.primary:hover {
+            background: #17382e;
+        }
+
+        .btn-modal-action.secondary {
+            background: #edf5f0;
+            color: var(--green);
+            border: 1px solid #b8dcc6;
+        }
+
+        .btn-modal-action.secondary:hover {
+            background: #ddeadf;
+        }
+
+        .btn-modal-action.whatsapp {
+            background: #25D366;
+            color: white;
+            border: none;
+            font-weight: 700;
+        }
+
+        .btn-modal-action.whatsapp:hover {
+            background: #1eb956;
+        }
+
+        .report-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+            margin: 8px 0;
+        }
+
+        .report-stat-card {
+            background: var(--light);
+            border: 1px solid #c9dec9;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .report-stat-num {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--green);
+            display: block;
+            line-height: 1.1;
+        }
+
+        .report-stat-lbl {
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .report-section-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 14px 0 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ranking-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #f7faf7;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            font-size: 14px;
+        }
+
+        .ranking-item.top-1 {
+            background: #fff9e6;
+            border-color: #ffd166;
+            font-weight: 700;
+        }
+
+        .ranking-item.top-2 {
+            background: #f1f3f5;
+            border-color: #ced4da;
+            font-weight: 600;
+        }
+
+        .ranking-item.top-3 {
+            background: #fdf5e8;
+            border-color: #e9c46a;
+            font-weight: 600;
+        }
+
+        .zero-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 130px;
+            overflow-y: auto;
+            padding: 6px 0;
+        }
+
+        .zero-tag {
+            background: #fff1f0;
+            color: #cf1322;
+            border: 1px solid #ffa39e;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
         button[hidden] {
             display: none
         }
@@ -1082,6 +1417,81 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal de Distribuição de Funções Litúrgicas -->
+    <div id="rolesModal" class="custom-modal-overlay" hidden>
+        <div class="custom-modal-card" role="dialog" aria-modal="true" aria-labelledby="rolesTitle">
+            <div class="custom-modal-header">
+                <div>
+                    <h2 id="rolesTitle" class="custom-modal-title">📋 Funções Litúrgicas da Missa</h2>
+                    <p id="rolesSubtitle" class="custom-modal-subtitle">Defina a função de cada acólito/coroinha antes de começar a missa:</p>
+                </div>
+                <button type="button" class="custom-modal-close" id="btnCloseRolesModal" aria-label="Fechar modal">×</button>
+            </div>
+            <div id="rolesList" class="roles-list">
+                <!-- Lista de acólitos e selects de funções preenchidos via JS -->
+            </div>
+            <div class="modal-actions-bar">
+                <button type="button" id="btnAutoAssignRoles" class="btn-modal-action secondary" title="Sortear funções entre os presentes">
+                    🎲 Distribuir Auto
+                </button>
+                <button type="button" id="btnSaveRoles" class="btn-modal-action primary">
+                    💾 Salvar Funções
+                </button>
+                <button type="button" id="btnShareRolesWhatsApp" class="btn-modal-action whatsapp">
+                    📲 Copiar p/ WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Relatório de Participação do Mês -->
+    <div id="reportModal" class="custom-modal-overlay" hidden>
+        <div class="custom-modal-card" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+            <div class="custom-modal-header">
+                <div>
+                    <h2 id="reportTitle" class="custom-modal-title">📊 Relatório de Participação</h2>
+                    <p id="reportSubtitle" class="custom-modal-subtitle">Acompanhamento de presenças e escala mensal:</p>
+                </div>
+                <button type="button" class="custom-modal-close" id="btnCloseReportModal" aria-label="Fechar modal">×</button>
+            </div>
+            <div class="report-stat-grid">
+                <div class="report-stat-card">
+                    <span id="repTotalMissas" class="report-stat-num">0</span>
+                    <span class="report-stat-lbl">Missas no Mês</span>
+                </div>
+                <div class="report-stat-card">
+                    <span id="repTotalPresencas" class="report-stat-num">0</span>
+                    <span class="report-stat-lbl">Presenças Marcadas</span>
+                </div>
+                <div class="report-stat-card">
+                    <span id="repTotalAtivos" class="report-stat-num">0</span>
+                    <span class="report-stat-lbl">Acólitos Ativos</span>
+                </div>
+            </div>
+            <div>
+                <h3 class="report-section-title">🏆 Ranking de Quem Mais Serviu</h3>
+                <div id="rankingList" class="ranking-list">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+            <div>
+                <h3 class="report-section-title">⚠️ Ainda Não Marcaram Presença no Mês (0 missas)</h3>
+                <div id="zeroList" class="zero-list">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+            <div class="modal-actions-bar">
+                <button type="button" id="btnShareReportWhatsApp" class="btn-modal-action whatsapp">
+                    📲 Copiar Relatório p/ WhatsApp
+                </button>
+                <button type="button" id="btnCloseReportModalBtn" class="btn-modal-action secondary">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <a class="skip" href="#identity">Ir para escolher meu nome</a>
     <header>
         <div class="wrap brand">
@@ -1119,6 +1529,7 @@
                     <p class="muted" style="font-size:12px; margin:4px 0 10px 0;">Gerencie e higienize a escala oficial
                         da paróquia:</p>
                     <div class="coord-actions">
+                        <button id="btnRelatorio" type="button" class="coord-act-btn highlight">📊 Relatório de Participação do Mês</button>
                         <button id="btnLimparAntigas" type="button" class="coord-act-btn">🧹 Apagar escalas com mais de
                             7 dias</button>
                         <button id="btnZerarMes" type="button" class="coord-act-btn danger">🗑️ Zerar escala de todo
@@ -1160,7 +1571,7 @@
     </main>
     <div id="feedback" role="status" hidden></div>
     <footer class="wrap">Escala de acólitos e coroinhas · Perpétuo Socorro</footer>
-    <script src="escala-planilha.js?v=2.5"></script>
+    <script src="escala-planilha.js?v=2.6"></script>
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
