@@ -1099,6 +1099,27 @@
             border-color: var(--green);
         }
 
+        .btn-funcoes-topo {
+            background: #eaf5ee;
+            color: var(--green);
+            border: 1.5px solid var(--green);
+            border-radius: 10px;
+            padding: 9px 15px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-funcoes-topo:hover {
+            background: var(--green);
+            color: white;
+            transform: translateY(-1px);
+        }
+
         .roster-btn-funcoes.has-roles {
             background: #e8f4ed;
             border-color: var(--green);
@@ -1428,8 +1449,27 @@
                 </div>
                 <button type="button" class="custom-modal-close" id="btnCloseRolesModal" aria-label="Fechar modal">×</button>
             </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+                <label for="rolesMassSelect" style="font-size:13px; font-weight:700; color:var(--ink);">Escolha a Missa:</label>
+                <select id="rolesMassSelect" class="welcome-select" style="padding:10px;">
+                    <!-- Preenchido via JS com todas as missas -->
+                </select>
+            </div>
             <div id="rolesList" class="roles-list">
                 <!-- Lista de acólitos e selects de funções preenchidos via JS -->
+            </div>
+            <div style="background:#f4faf6; padding:12px; border-radius:12px; border:1px solid #b8dcc6;">
+                <label for="rolesAddUserSelect" style="font-size:12px; font-weight:700; color:var(--green); display:block; margin-bottom:6px;">
+                    ➕ Chegou outro acólito na sacristia?
+                </label>
+                <div style="display:flex; gap:8px;">
+                    <select id="rolesAddUserSelect" class="welcome-select" style="padding:8px; font-size:14px; flex:1;">
+                        <option value="">Selecione quem chegou…</option>
+                    </select>
+                    <button type="button" id="btnAddUserToRoles" class="btn-modal-action secondary" style="flex:none; padding:8px 14px;">
+                        + Adicionar
+                    </button>
+                </div>
             </div>
             <div class="modal-actions-bar">
                 <button type="button" id="btnAutoAssignRoles" class="btn-modal-action secondary" title="Sortear funções entre os presentes">
@@ -1522,9 +1562,10 @@
                 <option>Carregando nomes…</option>
             </select>
             <div id="status" class="status" role="status" aria-live="polite">Buscando a escala na planilha…</div>
-            <div class="coord-bar">
+            <div class="coord-bar" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                <button id="btnAbrirFuncoesTopo" type="button" class="btn-funcoes-topo">📋 Distribuir Funções da Missa</button>
                 <button id="btnCoord" type="button" class="coord-btn">🔐 Área do Coordenador</button>
-                <div id="coordPanel" class="coord-panel" hidden>
+                <div id="coordPanel" class="coord-panel" hidden style="width:100%;">
                     <strong>⚙️ Painel da Coordenação (Luiggi Barudi / Bruno Serra)</strong>
                     <p class="muted" style="font-size:12px; margin:4px 0 10px 0;">Gerencie e higienize a escala oficial
                         da paróquia:</p>
@@ -1571,7 +1612,7 @@
     </main>
     <div id="feedback" role="status" hidden></div>
     <footer class="wrap">Escala de acólitos e coroinhas · Perpétuo Socorro</footer>
-    <script src="escala-planilha.js?v=2.6"></script>
+    <script src="escala-planilha.js?v=2.7&t=20261129"></script>
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

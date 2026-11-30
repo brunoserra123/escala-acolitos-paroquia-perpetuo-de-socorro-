@@ -141,7 +141,20 @@
     for(const group of groups){
       if(!$('allDays').checked&&!group[0].weekend)continue;
       const first=group[0],card=node('article','card day'),head=node('div','day-head'),grid=node('div','slots');
-      head.append(node('h3','',first.day),node('time','',first.date.slice(0,5)));card.append(head,grid);
+      
+      const headTitleWrap=node('div','');
+      headTitleWrap.style.display='flex';
+      headTitleWrap.style.alignItems='center';
+      headTitleWrap.style.gap='10px';
+      headTitleWrap.append(node('h3','',first.day),node('time','',first.date.slice(0,5)));
+
+      const btnDayFuncoes=node('button','roster-btn-funcoes','📋 Funções do Dia');
+      btnDayFuncoes.type='button';
+      btnDayFuncoes.title='Distribuir funções litúrgicas das missas deste dia';
+      btnDayFuncoes.onclick=()=>abrirModalFuncoes(first);
+
+      head.append(headTitleWrap, btnDayFuncoes);
+      card.append(head,grid);
       let totalDayServers=0;
       const rosterList=node('div','roster-list');
       for(const s of group){
@@ -158,15 +171,13 @@
         if(s.label)leftHead.append(node('span','roster-label-tag',s.label));
         leftHead.append(node('span','roster-count-badge',rawNames.length?(rawNames.length===1?'1 escalado':rawNames.length+' escalados'):'Vagas abertas'));
 
-        if(rawNames.length>0){
-          const funcoesSalvas=getFuncoesSlot(s.key);
-          const hasRoles=Object.keys(funcoesSalvas).length>0;
-          const btnFuncoes=node('button','roster-btn-funcoes'+(hasRoles?' has-roles':''),hasRoles?'📋 Funções (definidas)':'📋 Distribuir Funções');
-          btnFuncoes.type='button';
-          btnFuncoes.title='Distribuir funções litúrgicas antes da missa';
-          btnFuncoes.onclick=(e)=>{e.stopPropagation();abrirModalFuncoes(s,rawNames);};
-          leftHead.append(btnFuncoes);
-        }
+        const funcoesSalvas=getFuncoesSlot(s.key);
+        const hasRoles=Object.keys(funcoesSalvas).length>0;
+        const btnFuncoes=node('button','roster-btn-funcoes'+(hasRoles?' has-roles':''),hasRoles?'📋 Funções ('+Object.keys(funcoesSalvas).length+')':'📋 Distribuir Funções');
+        btnFuncoes.type='button';
+        btnFuncoes.title='Distribuir funções litúrgicas antes da missa';
+        btnFuncoes.onclick=(e)=>{e.stopPropagation();abrirModalFuncoes(s,rawNames);};
+        leftHead.append(btnFuncoes);
 
         rHead.append(leftHead);
         if(swaps&&rawNames.length>0){
@@ -183,7 +194,6 @@
         row.append(rHead);
         const namesWrap=node('div','roster-names-wrap');
         if(rawNames.length){
-          const funcoesSalvas=getFuncoesSlot(s.key);
           for(const n of rawNames){
             const isMe=!!user&&(n.toLowerCase().trim()===user.toLowerCase().trim());
             const tag=node('span','roster-name-tag'+(isMe?' is-me':''));
@@ -535,37 +545,119 @@
   }
 
   let slotModalFuncoes=null, namesModalFuncoes=[];
-  function abrirModalFuncoes(s,rawNames){
-    slotModalFuncoes=s;
-    namesModalFuncoes=rawNames;
-    const modal=$('rolesModal'), list=$('rolesList'), sub=$('rolesSubtitle');
-    if(!modal||!list)return;
-    if(sub)sub.textContent=`${s.day}, ${s.date} às ${s.time}${s.label?' ('+s.label+')':''} · ${rawNames.length} acólito(s) escalado(s)`;
+
+  function atualizarListaModalFuncoes(){
+    if(!slotModalFuncoes)return;
+    const list=$('rolesList');
+    if(!list)return;
     list.replaceChildren();
-    const salvas=getFuncoesSlot(s.key);
-    for(const n of rawNames){
-      const row=node('div','role-assignment-row');
-      const nameEl=node('span','role-server-name','👤 '+formatName(n));
-      const sel=document.createElement('select');
-      sel.className='role-select';
-      sel.dataset.name=n;
-      sel.append(new Option('-- Selecionar Função --',''));
-      for(const f of FUNCOES_LITURGICAS){
-        const opt=new Option(f,f);
-        if(salvas[n]===f)opt.selected=true;
-        sel.append(opt);
-      }
-      row.append(nameEl,sel);
-      list.append(row);
+
+    const salvas=getFuncoesSlot(slotModalFuncoes.key);
+    if(!namesModalFuncoes.length){
+      list.append(node('p','muted','Nenhum acólito escalado para este horário ainda. Se alguém chegou na sacristia, escolha o nome no campo abaixo para adicionar:'));
+    }else{
+      namesModalFuncoes.forEach((n,idx)=>{
+        const row=node('div','role-assignment-row');
+        const leftWrap=node('div','',null);
+        leftWrap.style.display='flex';
+        leftWrap.style.alignItems='center';
+        leftWrap.style.gap='8px';
+
+        const btnDel=node('button','roster-btn-remove','×');
+        btnDel.type='button';
+        btnDel.title='Tirar '+formatName(n)+' da distribuição';
+        btnDel.onclick=()=>{
+          namesModalFuncoes.splice(idx,1);
+          atualizarListaModalFuncoes();
+        };
+
+        const nameEl=node('span','role-server-name','👤 '+formatName(n));
+        leftWrap.append(btnDel,nameEl);
+
+        const sel=document.createElement('select');
+        sel.className='role-select';
+        sel.dataset.name=n;
+        sel.append(new Option('-- Selecionar Função --',''));
+        for(const f of FUNCOES_LITURGICAS){
+          const opt=new Option(f,f);
+          if(salvas[n]===f)opt.selected=true;
+          sel.append(opt);
+        }
+        row.append(leftWrap,sel);
+        list.append(row);
+      });
     }
+
+    const addSel=$('rolesAddUserSelect');
+    if(addSel){
+      const disponiveis=names.filter(n=>!namesModalFuncoes.includes(n));
+      addSel.replaceChildren(
+        new Option('Selecione quem chegou…',''),
+        ...disponiveis.map(n=>new Option(formatName(n),n))
+      );
+    }
+  }
+
+  function abrirModalFuncoes(s,rawNames){
+    const modal=$('rolesModal'), massSel=$('rolesMassSelect');
+    if(!modal)return;
+
+    const todosSlots=slots.length?slots:daysOfMonth().flat();
+    if(!s){
+      if(!todosSlots.length){
+        alert('Nenhum horário de missa encontrado para este mês.');
+        return;
+      }
+      s=todosSlots[0];
+    }
+
+    if(massSel){
+      massSel.replaceChildren(...todosSlots.map(slot=>{
+        const insc=(records.get(slot.key)?.names||[]).filter(Boolean);
+        const opt=new Option(`${slot.day}, ${slot.date} às ${slot.time}${slot.label?' ('+slot.label+')':''} · ${insc.length?insc.length+' acólito(s)':'vagas abertas'}`, slot.key);
+        if(slot.key===s.key)opt.selected=true;
+        return opt;
+      }));
+      massSel.onchange=()=>{
+        const novoSlot=todosSlots.find(x=>x.key===massSel.value);
+        if(novoSlot){
+          const inscritos=(records.get(novoSlot.key)?.names||[]).filter(Boolean);
+          const salvos=Object.keys(getFuncoesSlot(novoSlot.key));
+          slotModalFuncoes=novoSlot;
+          namesModalFuncoes=[...new Set([...inscritos, ...salvos])];
+          atualizarListaModalFuncoes();
+        }
+      };
+    }
+
+    slotModalFuncoes=s;
+    const inscritos=rawNames||(records.get(s.key)?.names||[]).filter(Boolean);
+    const salvos=Object.keys(getFuncoesSlot(s.key));
+    namesModalFuncoes=[...new Set([...inscritos, ...salvos])];
+
+    atualizarListaModalFuncoes();
     modal.hidden=false;
   }
 
   function setupRolesModal(){
     const modal=$('rolesModal'), btnClose=$('btnCloseRolesModal');
     const btnAuto=$('btnAutoAssignRoles'), btnSave=$('btnSaveRoles'), btnWpp=$('btnShareRolesWhatsApp');
+    const btnAdd=$('btnAddUserToRoles');
+
     if(!modal)return;
     if(btnClose)btnClose.onclick=()=>modal.hidden=true;
+
+    if(btnAdd)btnAdd.onclick=()=>{
+      const addSel=$('rolesAddUserSelect');
+      if(!addSel||!addSel.value)return;
+      const novoNome=addSel.value;
+      if(!namesModalFuncoes.includes(novoNome)){
+        namesModalFuncoes.push(novoNome);
+        atualizarListaModalFuncoes();
+        say(formatName(novoNome)+' adicionado(a) à missa!',true);
+      }
+    };
+
     if(btnAuto)btnAuto.onclick=()=>{
       if(!slotModalFuncoes||!namesModalFuncoes.length)return;
       const selects=modal.querySelectorAll('.role-select');
@@ -578,6 +670,7 @@
       });
       say('Funções sugeridas automaticamente! Clique em Salvar.',true);
     };
+
     if(btnSave)btnSave.onclick=()=>{
       if(!slotModalFuncoes)return;
       const selects=modal.querySelectorAll('.role-select');
@@ -591,6 +684,7 @@
       render();
       say('Funções litúrgicas salvas para a missa das '+slotModalFuncoes.time+'!',true);
     };
+
     if(btnWpp)btnWpp.onclick=()=>{
       if(!slotModalFuncoes||!namesModalFuncoes.length)return;
       const selects=modal.querySelectorAll('.role-select');
@@ -760,6 +854,7 @@
   }
 
   $('refresh').onclick=refresh;
+  if($('btnAbrirFuncoesTopo'))$('btnAbrirFuncoesTopo').onclick=()=>abrirModalFuncoes();
   $('userSelect').onchange=()=>{
     user=$('userSelect').value;
     if(user)localStorage.setItem('acolito_nome',user);
