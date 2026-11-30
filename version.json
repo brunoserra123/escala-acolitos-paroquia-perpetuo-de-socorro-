@@ -1,6 +1,6 @@
 {
-  "version": "33c4f5a",
-  "updated_at": "2026-11-23T14:05:02Z",
-  "commit": "33c4f5a31bd29479e7a4a3500503b843c954006a",
-  "description": "Exibir tela inicial Quem e voce imediatamente e limpar caches antigos do ServiceWorker"
+  "version": "70bf574",
+  "updated_at": "2026-11-30T02:07:42Z",
+  "commit": "70bf574a53153ac02bbae4744eef256a11891965",
+  "description": "feat: carregamento instantaneo offline-first, distribuicao de funcoes liturgicas e relatorio de participacao mensal"
 }
